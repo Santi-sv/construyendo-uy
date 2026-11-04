@@ -125,6 +125,14 @@ h1,h2{font-family:inherit;text-transform:none}
 .cms-location-grid .cms-photo-details h2{min-height:0}.cms-location-grid .cms-photo-details>p{font-size:10px;line-height:1.8;color:#8a8070;margin-top:7px}
 
 .cms-passkey-login{width:100%;min-height:53px;margin-top:24px;font-size:13px}
+.cms-create-access{width:100%;min-height:51px;margin-top:12px;border-color:#b89565;background:#f1e4cf;color:#5f472a;font-size:12px}
+.cms-create-access>svg:last-child{margin-left:auto}
+.cms-enrollment-steps{display:flex;gap:16px;list-style:none;margin:24px 0 0;padding:0;font-size:10px;color:#8a8173}
+.cms-enrollment-steps li{display:flex;align-items:center;gap:7px;line-height:1.6}
+.cms-enrollment-steps li>span{display:grid;place-items:center;width:25px;height:25px;border:1px solid #dbd1c2;border-radius:50%;flex-shrink:0}
+.cms-enrollment-steps [aria-current]{color:#7c5a30;font-weight:750}
+.cms-enrollment-steps [aria-current]>span{background:#e7d3b4;border-color:#c0a077}
+.cms-back-to-login{width:100%;margin-top:10px;font-size:11px}
 .cms-passkey-login-help{font-size:10px!important;line-height:1.8!important;color:#77736a!important;margin-top:10px!important}
 .cms-login-divider{display:flex;align-items:center;gap:12px;margin-top:22px;color:#8b8376;font-size:10px}
 .cms-login-divider:before,.cms-login-divider:after{content:'';height:1px;background:var(--cms-line);flex:1}
