@@ -58,11 +58,11 @@ export function pagesOrigin(env) {
   } catch { return null }
 }
 export const isPagesRequest = (request, env) => !!pagesOrigin(env) && request.headers.get('origin') === pagesOrigin(env)
-export async function createSession(env, version, request) {
+export async function createSession(env, version, request, proof = {}) {
   const token = randomToken()
   const now = Date.now()
   const crossOrigin = request && isPagesRequest(request, env)
-  const session = { csrf: randomToken(), version, createdAt: now, seenAt: now, expiresAt: now + sessionHours * 3600_000, ...(crossOrigin ? { transport: 'bearer', origin: pagesOrigin(env) } : {}) }
+  const session = { csrf: randomToken(), version, createdAt: now, seenAt: now, expiresAt: now + sessionHours * 3600_000, ...(proof.passkeyId ? { passkeyId: proof.passkeyId } : {}), ...(crossOrigin ? { transport: 'bearer', origin: pagesOrigin(env) } : {}) }
   await env.STORE.create(`session:${await digest(token)}`, JSON.stringify(session), session.expiresAt)
   return { session, ...(crossOrigin ? { sessionToken: token } : { cookie: sessionCookie(env, token) }) }
 }
@@ -77,6 +77,11 @@ export async function authenticate(request, env) {
   const credential = await getCredential(env)
   if (!raw || !credential) return null
   const session = JSON.parse(raw)
+  if (session.passkeyId) {
+    const saved = await env.STORE.get(`passkeys:${credential.value.version}`)
+    const keys = saved ? JSON.parse(saved) : null
+    if (keys?.version !== credential.value.version || !keys.items.some(item => item.id === session.passkeyId)) { await env.STORE.delete(key); return null }
+  }
   if (bearer ? session.transport !== 'bearer' || session.origin !== request.headers.get('origin') : session.transport === 'bearer') return null
   const now = Date.now()
   if (session.version !== credential.value.version || now >= session.expiresAt || now - session.seenAt > idleMinutes * 60_000) {

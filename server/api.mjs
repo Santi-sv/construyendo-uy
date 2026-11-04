@@ -1,4 +1,5 @@
 import { authenticate, consumeLimit, createSession, digest, getCredential, hashCode, isPagesRequest, pagesOrigin, sessionCookie, validCode, validCsrf, verifyCode } from './auth.mjs'
+import { PasskeyError, passkeyLoginOptions, passkeyLoginVerify, listPasskeys, passkeyRegistrationOptions, passkeyRegistrationVerify, revokePasskey } from './passkeys.mjs'
 
 class ApiError extends Error {
   constructor(status, message, headers = {}) { super(message); this.status = status; this.headers = headers }
@@ -185,6 +186,11 @@ async function dispatchApi(request, env) {
     }
     if (request.headers.has('origin') && request.headers.get('origin') !== new URL(env.ADMIN_ORIGIN).origin && !isPagesRequest(request, env)) fail(403, 'Origen no autorizado.')
     if (!['GET', 'HEAD'].includes(request.method)) requireOrigin(request, env)
+    if (path === '/api/admin/passkeys/login/options' && request.method === 'POST') return json(await passkeyLoginOptions(request, env))
+    if (path === '/api/admin/passkeys/login/verify' && request.method === 'POST') {
+      const next = await passkeyLoginVerify(request, env, await bodyJson(request, 32_000))
+      return json({ csrf: next.session.csrf, expiresAt: next.session.expiresAt, ...(next.sessionToken ? { sessionToken: next.sessionToken } : {}) }, 200, next.cookie ? { 'Set-Cookie': next.cookie } : {})
+    }
     if (path === '/api/admin/login' && request.method === 'POST') {
       const input = await bodyJson(request, 1024)
       const retry = await consumeLimit(env, `login:${await digest(env.CLIENT_IP || 'unknown')}`, 5, 15 * 60_000)
@@ -202,6 +208,10 @@ async function dispatchApi(request, env) {
     const session = await authenticate(request, env)
     if (!session) fail(401, 'Ingresá con el código de acceso.')
     if (!['GET', 'HEAD'].includes(request.method) && !validCsrf(request, session)) fail(403, 'La sesión debe actualizarse. Volvé a ingresar.')
+    if (path === '/api/admin/passkeys' && request.method === 'GET') return json(await listPasskeys(env, session))
+    if (path === '/api/admin/passkeys/register/options' && request.method === 'POST') return json(await passkeyRegistrationOptions(request, env, session, await bodyJson(request, 2048)))
+    if (path === '/api/admin/passkeys/register/verify' && request.method === 'POST') return json(await passkeyRegistrationVerify(request, env, session, await bodyJson(request, 32_000)))
+    if (path === '/api/admin/passkeys/revoke' && request.method === 'POST') return json(await revokePasskey(env, session, await bodyJson(request, 1024)))
     if (path === '/api/admin/session' && request.method === 'GET') return json({ csrf: session.csrf, expiresAt: session.expiresAt })
     if (path === '/api/admin/logout' && request.method === 'POST') {
       await env.STORE.delete(session.key)
@@ -236,7 +246,7 @@ async function dispatchApi(request, env) {
     }
     fail(404, 'Recurso no disponible.')
   } catch (error) {
-    if (error instanceof ApiError) return json({ error: error.message }, error.status, error.headers)
+    if (error instanceof ApiError || error instanceof PasskeyError) return json({ error: error.message }, error.status, error.headers)
     // No se registran códigos, cookies, cuerpos de solicitudes ni datos personales.
     console.error('CMS: la operación no pudo completarse.', error?.name || 'Error')
     return json({ error: 'No pudimos completar la operación. Intentá nuevamente.' }, 500)

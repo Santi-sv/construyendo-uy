@@ -2,6 +2,7 @@ import { cmsOrigin } from '../lib/managedContent'
 const apiOrigin = cmsOrigin && cmsOrigin !== location.origin ? cmsOrigin : ''
 // La sesión de Pages vive solo en memoria: nunca en URLs ni almacenamiento del navegador.
 let sessionToken = ''
+export const clearAdminSession = () => { sessionToken = '' }
 function requestOptions(): Pick<RequestInit, 'credentials' | 'headers'> {
   return { credentials: apiOrigin ? 'omit' : 'same-origin', headers: apiOrigin && sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {} }
 }

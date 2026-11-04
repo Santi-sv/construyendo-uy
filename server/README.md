@@ -11,6 +11,16 @@ Los accesos antiguos al servicio (`/`, `/admin`, `/admin/` y `/admin.html`) redi
 3. Ingresar con el código. El panel administra galería, portada e imágenes de las localidades. Los archivos originales del proyecto se conservan.
 4. Guardar un borrador o publicar en la vista local. Ninguna de estas acciones modifica GitHub Pages mientras no se configure un servicio de producción.
 
+## Face ID y llaves de acceso
+
+En `https://construyendo.uy/admin.html`, cada integrante entra una vez con el código y abre **Configuración → Entrá con Face ID**. Elige un nombre propio para su acceso (por ejemplo, «iPhone 1» o «iPhone 2»), confirma el código actual y guarda su llave con la confirmación del iPhone. Después puede usar **Entrar con Face ID** sin escribir el código. El sistema del dispositivo puede ofrecer Touch ID o su desbloqueo seguro como alternativa. La biometría no se transmite a la web.
+
+Las llaves se gestionan por separado. Revocar una invalida también las sesiones que abrió esa llave, sin afectar al otro integrante ni al acceso por código. Cambiar el código compartido desactiva todas las llaves anteriores y las sesiones anteriores; cada integrante puede registrar nuevamente su llave con el código nuevo. Apple puede sincronizar una llave entre dispositivos de la misma cuenta de iCloud; la web identifica llaves, no garantiza una restricción a un aparato físico.
+
+Se usa `@simplewebauthn/server` y `@simplewebauthn/browser` con ES256 y verificación de usuario obligatoria. El RP ID y el origen se derivan de `PUBLIC_SITE_URL`, por lo que las llaves de producción corresponden a `construyendo.uy`. El servidor valida origen, RP ID, firma, presencia, verificación de usuario, identidad opaca de la llave, contador y vigencia. Los desafíos son aleatorios, duran cinco minutos y se consumen con comparación y reemplazo atómicos para impedir reutilización concurrente. El alta queda ligada a la sesión que confirmó el código. Los intentos se limitan por dirección y globalmente.
+
+Solo se guardan identificador, clave pública, contador, nombre y fechas en registros privados `passkeys:<versión del código>` de D1; no hacen falta tablas ni secretos nuevos. Cada alta usa una identidad opaca propia para distinguir y revocar los dos accesos. La lista administrativa no expone claves públicas ni identificadores WebAuthn; las opciones de acceso anónimo tampoco enumeran las llaves. Las pruebas usan autenticadores sintéticos con firmas ES256 reales, en almacenamiento temporal; no crean llaves personales en iCloud. La confirmación con Face ID real requiere el iPhone de cada integrante.
+
 El servicio local se integra a Vite y se limita a la interfaz de loopback. Los registros y las fotos cargadas permanecen en `.cms-data/`, excluido de Git, del sitio generado y del acceso HTTP de Vite. `CMS_DATA_DIR` permite usar otra carpeta privada. La escritura local utiliza bloqueo entre procesos y reemplazo atómico; no se recomienda como almacenamiento de producción.
 
 ## Seguridad implementada
@@ -46,6 +56,6 @@ La primera publicación se verificó mediante acceso HTTPS real, rechazo del acc
 
 ## Verificación
 
-`npm test` incluye pruebas de acceso anónimo, origen/CSRF, cookies, límites concurrentes, expiración, cambio de código y revocación, privacidad del borrador, archivos inválidos, publicación, revisiones y persistencia local.
+`npm test` incluye pruebas de acceso anónimo, origen/CSRF, cookies, límites concurrentes, expiración, cambio de código y revocación, privacidad del borrador, archivos inválidos, publicación, revisiones y persistencia local. También verifica dos llaves independientes, firmas válidas e inválidas, rechazo de origen/RP ID falsos, presencia y verificación obligatorias, expiración y reutilización concurrente de desafíos, identidad de usuario, contadores y revocación de llaves y sesiones.
 
 Fuentes de diseño: [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), [OWASP: almacenamiento de contraseñas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [OWASP: sesiones](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Cloudflare: Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).

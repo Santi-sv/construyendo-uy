@@ -123,3 +123,36 @@ h1,h2{font-family:inherit;text-transform:none}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .cms-location-grid .cms-photo-details h2{min-height:0}.cms-location-grid .cms-photo-details>p{font-size:10px;line-height:1.8;color:#8a8070;margin-top:7px}
+
+.cms-passkey-login{width:100%;min-height:53px;margin-top:24px;font-size:13px}
+.cms-passkey-login-help{font-size:10px!important;line-height:1.8!important;color:#77736a!important;margin-top:10px!important}
+.cms-login-divider{display:flex;align-items:center;gap:12px;margin-top:22px;color:#8b8376;font-size:10px}
+.cms-login-divider:before,.cms-login-divider:after{content:'';height:1px;background:var(--cms-line);flex:1}
+.cms-login-divider+.cms-field{margin-top:19px}
+.cms-passkeys{max-width:960px;background:#fff;border:1px solid var(--cms-line);border-radius:12px;padding:30px;margin-bottom:30px}
+.cms-passkeys-heading{display:flex;align-items:flex-start;gap:18px}
+.cms-passkeys-heading .cms-settings-icon{margin:0;flex-shrink:0}
+.cms-passkeys h2{font-size:24px;letter-spacing:-.6px;margin:5px 0 8px;line-height:1.3}
+.cms-passkeys-heading p{font-size:12px;line-height:1.9;color:#756c5e;max-width:570px}
+.cms-passkeys-columns{display:grid;grid-template-columns:1fr 1fr;gap:35px;margin-top:26px}
+.cms-passkeys-instructions{font-size:12px;line-height:1.9;color:#655d50}
+.cms-passkeys form>.cms-button{margin-top:23px;width:100%}
+.cms-passkeys .cms-help{color:#817564}
+.cms-passkeys-ready{padding:18px;margin-top:20px;border:1px solid #c1d6c6;border-radius:8px;background:#f2f8f3}
+.cms-passkeys-ready p{color:#376143;font-size:12px;line-height:1.8;margin-bottom:15px}
+.cms-passkeys-ready .cms-button--dark{width:100%}
+.cms-passkeys-ready .cms-button--ghost{display:flex;margin:7px auto 0}
+.cms-passkey-list{border-left:1px solid var(--cms-line);padding-left:30px}
+.cms-passkey-list h3{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:14px;font-weight:750}
+.cms-passkey-list h3>span{background:#eee5d7;border-radius:20px;padding:2px 8px;font-size:11px;color:#8a673b}
+.cms-passkey-list>p:not(.cms-help){font-size:12px;line-height:1.9;color:#807466}
+.cms-passkey-list ul{margin:0;padding:0;list-style:none}
+.cms-passkey-list li{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--cms-line);color:#987443}
+.cms-passkey-list li>div{flex:1;min-width:0}
+.cms-passkey-list strong{display:block;color:#3e3a33;font-size:12px;overflow-wrap:anywhere}
+.cms-passkey-list strong>span{display:inline-block;background:#e7f3ea;color:#367246;font-size:8px;padding:3px 6px;border-radius:4px;margin-left:6px}
+.cms-passkey-list small{display:block;margin-top:6px;font-size:10px;color:#84796a;line-height:1.6}
+.cms-passkey-list li>button{background:transparent;color:#a3473f;font-size:10px;text-decoration:underline;min-height:44px;padding:6px}
+.cms-passkeys>.cms-alert{margin-top:22px;margin-bottom:0}
+@media(max-width:1050px){.cms-passkeys-columns{grid-template-columns:1fr;gap:25px}.cms-passkey-list{border-left:0;border-top:1px solid var(--cms-line);padding:24px 0 0}}
+@media(max-width:767px){.cms-passkeys{padding:23px 20px}.cms-passkeys-heading{gap:12px}.cms-passkeys h2{font-size:23px}.cms-passkeys-heading .cms-settings-icon{width:43px;height:43px;border-radius:12px}.cms-passkeys-heading .cms-kicker{font-size:8px;letter-spacing:1.2px}.cms-passkeys-heading p,.cms-passkeys-instructions{font-size:12px}.cms-login-story{min-height:210px}.cms-passkey-list li{gap:9px}.cms-passkeys .cms-field{font-size:12px}}
