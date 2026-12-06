@@ -164,3 +164,17 @@ h1,h2{font-family:inherit;text-transform:none}
 .cms-passkeys>.cms-alert{margin-top:22px;margin-bottom:0}
 @media(max-width:1050px){.cms-passkeys-columns{grid-template-columns:1fr;gap:25px}.cms-passkey-list{border-left:0;border-top:1px solid var(--cms-line);padding:24px 0 0}}
 @media(max-width:767px){.cms-passkeys{padding:23px 20px}.cms-passkeys-heading{gap:12px}.cms-passkeys h2{font-size:23px}.cms-passkeys-heading .cms-settings-icon{width:43px;height:43px;border-radius:12px}.cms-passkeys-heading .cms-kicker{font-size:8px;letter-spacing:1.2px}.cms-passkeys-heading p,.cms-passkeys-instructions{font-size:12px}.cms-login-story{min-height:210px}.cms-passkey-list li{gap:9px}.cms-passkeys .cms-field{font-size:12px}}
+
+/* Proyectos: una portada y todas las tomas de la misma obra. */
+.cms-project-dialog{width:min(720px,calc(100% - 24px))}
+.cms-project-dialog .cms-dialog-head h1{font:700 26px/1.2 Manrope,sans-serif;letter-spacing:-.7px;margin:6px 0 0}
+.cms-project-intro{font-size:16px;line-height:1.6;color:#62635c;margin:0 0 24px}
+.cms-project-dialog .cms-kicker{font-size:12px}.cms-project-dialog .cms-field{font-size:14px;margin-top:20px}.cms-project-dialog .cms-field input,.cms-project-dialog .cms-field select{font-size:16px}
+.cms-project-dialog .cms-help{font-size:14px;line-height:1.6}.cms-project-dialog .cms-checkbox{font-size:14px;min-height:44px;margin-top:16px}
+.cms-project-photos-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 8px}.cms-project-photos-heading h2{font-size:18px;margin:0}.cms-project-photos-heading>span{font-size:14px;color:#63645d}
+.cms-project-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:16px 0;padding:0}
+.cms-project-photos li{min-width:0;border:1px solid #d6cfc2;border-radius:9px;overflow:hidden;background:#fff}.cms-project-photo-preview{position:relative;aspect-ratio:4/3;background:#242724}.cms-project-photo-preview img{width:100%;height:100%;object-fit:cover}.cms-project-photo-preview>span{position:absolute;bottom:8px;left:8px;border-radius:4px;background:#171c18df;color:#fff;padding:4px 8px;font-size:12px}.cms-project-photos li:first-child .cms-project-photo-preview>span{background:#e3be8d;color:#2b241c;font-weight:700}
+.cms-project-photo-actions{display:flex;flex-wrap:wrap;padding:2px 5px;justify-content:space-between}.cms-project-photo-actions button{min-height:44px;min-width:44px;border:0;background:none;padding:4px 6px;font:600 13px Manrope,sans-serif;color:#55432b;display:flex;align-items:center;gap:3px}.cms-project-photo-actions button:last-child:not(:first-child){color:#a63a2e}
+.cms-project-add{width:100%;min-height:52px;border-style:dashed;font-size:15px}.cms-project-dialog .cms-dialog-actions .cms-button{font-size:14px;min-height:48px}.cms-project-progress{margin-top:20px;font-size:14px}.cms-project-progress progress{display:block;width:100%;margin-top:8px;accent-color:#867043}
+.cms-project-dialog:modal{overscroll-behavior:contain}.cms-project-dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
+@media(max-width:600px){.cms-project-photos{grid-template-columns:repeat(2,minmax(0,1fr))}.cms-project-dialog>form{padding:20px 16px}.cms-project-dialog .cms-dialog-head h1{font-size:24px}.cms-project-dialog .cms-dialog-actions{gap:8px}.cms-project-dialog .cms-dialog-actions .cms-button{padding:10px 12px}.cms-project-dialog .cms-icon-button{min-height:44px;min-width:44px}}

@@ -255,3 +255,76 @@ test('el dominio propio recibe imágenes y acceso privado sin autorizar el orige
   assert.equal(oldOrigin.headers.get('access-control-allow-origin'), null)
   assert.equal((await call('/api/admin/content')).status, 401)
 })
+
+test('un proyecto conserva su portada y varias fotos privadas hasta publicarlo; admite el panel anterior', async context => {
+  const { call, login, env } = await fixture(context)
+  const session = await login()
+  let content = await (await call('/api/admin/content', { cookie: session.cookie })).json()
+  const images = []
+  for (const color of ['#aabbcc', '#ccbbaa', '#aaccbb']) {
+    const bytes = await sharp({ create: { width: 64, height: 48, channels: 3, background: color } }).jpeg().toBuffer()
+    const form = new FormData()
+    for (const variant of ['small', 'large']) form.append(variant, new Blob([bytes], { type: 'image/jpeg' }), `${variant}.jpg`)
+    const result = await handleApi(new Request(`${origin}/api/admin/media`, { method: 'POST', headers: { Origin: origin, Cookie: session.cookie, 'X-CSRF-Token': session.csrf }, body: form }), env)
+    assert.equal(result.status, 201)
+    images.push(await result.json())
+  }
+  const project = { id: 'foto-reforma-escalera', category: 'escaleras', description: 'Reforma de escalera', mediaId: images[0].id, visible: true }
+  content.photos.unshift(project)
+  const save = async value => {
+    const result = await call('/api/admin/content', { method: 'PUT', ...session, body: clean(value) })
+    assert.equal(result.status, 200, JSON.stringify(await result.clone().json()))
+    return result.json()
+  }
+  content = await save(content)
+  // Agregar a una obra previamente guardada no crea una nueva tarjeta ni cambia su portada.
+  const parent = content.photos.find(photo => photo.id === project.id)
+  parent.detailIds = ['foto-escalera-detalle-2', 'foto-escalera-detalle-1']
+  content.photos.push(...[1, 2].map(index => ({ id: `foto-escalera-detalle-${index}`, category: 'escaleras', description: `Detalle ${index}`, mediaId: images[index].id, visible: true, detailOf: parent.id })))
+  content = await save(content)
+  assert.deepEqual(content.photos.find(photo => photo.id === parent.id).detailIds, parent.detailIds)
+  assert.equal(content.photos.find(photo => photo.id === parent.id).mediaId, images[0].id)
+  assert.equal(content.photos.find(photo => photo.id === 'foto-escalera-detalle-1').visible, false)
+  assert.equal((await call(`/media/${images[1].id}/large.jpg`)).status, 404)
+  // Un panel viejo que omite los vínculos no desarma el álbum existente.
+  const old = { ...content, photos: content.photos.map(({ detailOf, detailIds, ...photo }) => photo) }
+  content = await save(old)
+  assert.deepEqual(content.photos.find(photo => photo.id === parent.id).detailIds, parent.detailIds)
+  assert.equal(content.photos.find(photo => photo.id === 'foto-escalera-detalle-1').detailOf, parent.id)
+  assert.equal((await call('/api/admin/publish', { method: 'POST', ...session, body: { revision: content.revision } })).status, 200)
+  const publicContent = await (await call('/api/public/content')).json()
+  assert.deepEqual(publicContent.photos.find(photo => photo.id === parent.id).detailIds, parent.detailIds)
+  assert.equal(publicContent.photos.filter(photo => photo.id.startsWith('foto-') && !photo.detailOf).length, 1)
+  assert.equal((await call(`/media/${images[1].id}/large.jpg`)).status, 200)
+  // Quitar una toma mantiene el proyecto y la portada.
+  content = await (await call('/api/admin/content', { cookie: session.cookie })).json()
+  content.photos = content.photos.filter(photo => photo.id !== 'foto-escalera-detalle-1')
+  content.photos.find(photo => photo.id === parent.id).detailIds = ['foto-escalera-detalle-2']
+  await save(content)
+})
+
+test('los álbumes rechazan referencias ajenas, ciclos, duplicados, fotos huérfanas y más de 20 tomas', async context => {
+  const { call, login } = await fixture(context)
+  const session = await login()
+  const initial = await (await call('/api/admin/content', { cookie: session.cookie })).json()
+  const parent = initial.photos.find(photo => photo.detailIds?.length)
+  const child = initial.photos.find(photo => photo.detailOf === parent.id)
+  const other = initial.photos.find(photo => !photo.detailOf && !photo.auxiliary && !photo.detailIds)
+  const cases = [
+    photos => { photos.find(p => p.id === parent.id).detailIds = ['foto-inexistente'] },
+    photos => { photos.find(p => p.id === parent.id).detailIds = [child.id, child.id] },
+    photos => { photos.find(p => p.id === parent.id).detailIds = Array.from({ length: 20 }, (_, i) => `foto-${i}`) },
+    photos => { photos.find(p => p.id === parent.id).detailIds = [] },
+    photos => { photos.find(p => p.id === child.id).detailOf = other.id },
+    photos => { photos.find(p => p.id === parent.id).detailOf = child.id },
+    photos => { photos.find(p => p.id === other.id).detailIds = [child.id] },
+    photos => { photos.find(p => p.id === parent.id).category = parent.category === 'pisos' ? 'escaleras' : 'pisos' },
+    photos => { photos.find(p => p.id === parent.id).detailIds = [parent.id] },
+  ]
+  for (const mutate of cases) {
+    const input = structuredClone(initial); mutate(input.photos)
+    assert.equal((await call('/api/admin/content', { method: 'PUT', ...session, body: clean(input) })).status, 400)
+  }
+  const unchanged = await (await call('/api/admin/content', { cookie: session.cookie })).json()
+  assert.equal(unchanged.revision, initial.revision)
+})

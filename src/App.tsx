@@ -49,8 +49,8 @@ function App() {
     return () => cancelAnimationFrame(frame)
   }, [])
   const openPhotos = (photos: Project[], index: number) => {
-    const expanded = withPhotoDetails(photos)
-    setLightbox({ photos: expanded, index: expanded.findIndex((photo) => photo.id === photos[index].id) })
+    const expanded = withPhotoDetails([photos[index]])
+    setLightbox({ photos: expanded, index: 0 })
   }
   const filtered = useMemo(() => projects.filter((project) => category === 'todos' || project.category === category), [category])
 
@@ -102,7 +102,7 @@ function App() {
           <div className="section-heading" data-reveal="up"><div><span className="eyebrow section-kicker"><span className="small-line" />NUESTRO PORTAFOLIO</span><h2>Nuestros trabajos<span className="heading-dot">.</span></h2></div><p>Obras reales. Materiales que se sienten.<br className="desktop-break" /> Deslizá para explorar o tocá para ver el detalle.</p></div>
           <PortfolioExplorer category={category} mode={galleryMode} onCategoryChange={setCategory} onModeChange={setGalleryMode} />
           <div id="portfolio-results" className="portfolio-results" role="region" aria-label="Trabajos seleccionados">
-          {filtered.length === 0 ? <p className="gallery-empty">Todavía no hay fotos para mostrar en esta categoría.</p> : galleryMode === 'slides' ? <div className="showcase-reveal" data-reveal="up"><PhotoCarousel key={category} photos={filtered} label="Nuestros trabajos" variant="showcase" onOpen={openPhotos} /></div> : <div className="gallery-grid" ref={galleryRef}>{filtered.map((project, index) => (
+          {filtered.length === 0 ? <p className="gallery-empty">Todavía no hay obras para mostrar en esta categoría.</p> : galleryMode === 'slides' ? <div className="showcase-reveal" data-reveal="up"><PhotoCarousel key={category} photos={filtered} label="Nuestros trabajos" variant="showcase" onOpen={openPhotos} /></div> : <div className="gallery-grid" ref={galleryRef}>{filtered.map((project, index) => (
             <button type="button" className="project-card" style={{ gridRowEnd: `span ${Math.ceil((masonry.columnWidth * imageDimensions(project.id).height / imageDimensions(project.id).width + masonry.gap) / (masonry.rowHeight + masonry.gap))}` }} key={project.id} onClick={() => openPhotos(filtered, index)} aria-label={`Ver foto: ${project.description}`}>
               <img src={imageUrl(project.id, 1400)} srcSet={imageSources(project.id)} sizes="(max-width: 767px) 46vw, (max-width: 1100px) 30vw, 24vw" {...imageDimensions(project.id)} alt={project.description} loading="lazy" decoding="async" />
               <span className="project-expand"><Icon name="expand" size={17} /></span>
@@ -112,7 +112,7 @@ function App() {
           ))}</div>}
           </div>
           <div className="gallery-section-action" data-reveal="up"><p>Tu espacio, con tu impronta.</p><a className="button button--outline next-cta next-cta--whatsapp" href={whatsappUrl(visitMessage)} target="_blank" rel="noopener noreferrer"><span className="cta-shine" aria-hidden="true" /><Icon name="whatsapp" size={21} /><span className="next-label">Conversemos sobre tu obra</span><NextArrow /></a></div>
-          <div className="gallery-footnote"><span><span className="status-dot" />Trabajos reales. Cada uno, a su medida.</span><span>{filtered.length.toString().padStart(2, '0')} FOTOS / {categories.find((item) => item.id === category)?.label.toLocaleUpperCase('es')}</span></div>
+          <div className="gallery-footnote"><span><span className="status-dot" />Trabajos reales. Cada uno, a su medida.</span><span>{filtered.length.toString().padStart(2, '0')} OBRAS / {categories.find((item) => item.id === category)?.label.toLocaleUpperCase('es')}</span></div>
         </section>
 
         <section id="como-trabajamos" className="how-section section-space">

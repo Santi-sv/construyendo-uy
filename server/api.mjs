@@ -84,7 +84,7 @@ async function serializeContent(env, content, privateView = false) {
 async function adminContent(env, state) {
   return { ...await serializeContent(env, state.draft, true), revision: state.revision, publishedRevision: state.publishedRevision, publishedAt: state.publishedAt, hasUnpublishedChanges: JSON.stringify(state.draft) !== JSON.stringify(state.published) }
 }
-async function validateContent(input, env) {
+async function validateContent(input, env, previous) {
   if (!input || !Array.isArray(input.photos) || input.photos.length < 1 || input.photos.length > 200) fail(400, 'La galería admite entre 1 y 200 fotos.')
   const seen = new Set()
   const photos = []
@@ -96,10 +96,29 @@ async function validateContent(input, env) {
     if (!categories.has(photo.category) || typeof photo.description !== 'string' || !photo.description.trim() || photo.description.length > 180 || typeof photo.visible !== 'boolean') fail(400, 'Revisá la categoría y descripción de cada foto.')
     if (photo.mediaId !== null && (typeof photo.mediaId !== 'string' || !uuid.test(photo.mediaId) || !await env.STORE.get(`media:${photo.mediaId}`))) fail(400, 'La imagen cargada no existe.')
     if (!original && !photo.mediaId) fail(400, 'La nueva foto necesita una imagen.')
-    photos.push({ ...(original || {}), id: photo.id, category: photo.category, description: photo.description.trim(), mediaId: photo.mediaId, visible: original?.detailOf || original?.auxiliary ? false : photo.visible })
+    // Paneles anteriores no enviaban estos campos: conservar el álbum guardado.
+    const stored = previous?.photos.find(item => item.id === photo.id) || original
+    const detailOf = Object.hasOwn(photo, 'detailOf') ? photo.detailOf : stored?.detailOf
+    const detailIds = Object.hasOwn(photo, 'detailIds') ? photo.detailIds : stored?.detailIds
+    if (detailOf != null && (typeof detailOf !== 'string' || !/^[a-z0-9-]{1,90}$/.test(detailOf))) fail(400, 'El proyecto de la foto no es válido.')
+    if (detailIds != null && (!Array.isArray(detailIds) || detailIds.length > 19 || detailIds.some(id => typeof id !== 'string') || new Set(detailIds).size !== detailIds.length)) fail(400, 'Cada proyecto admite hasta 20 fotos, sin repetirlas.')
+    if (original && (detailOf || undefined) !== original.detailOf) fail(400, 'Las fotos originales conservan su proyecto.')
+    const normalized = { ...(original || {}), id: photo.id, category: photo.category, description: photo.description.trim(), mediaId: photo.mediaId, visible: detailOf || original?.auxiliary ? false : photo.visible }
+    delete normalized.detailOf; delete normalized.detailIds
+    if (detailOf) normalized.detailOf = detailOf
+    if (detailIds?.length) normalized.detailIds = [...detailIds]
+    photos.push(normalized)
   }
   // Las referencias de las otras secciones y las tomas complementarias se conservan.
   if (env.SEED.photos.some(original => !seen.has(original.id))) fail(400, 'Las fotos originales se pueden reemplazar u ocultar, pero se conservan sus referencias.')
+  const byId = new Map(photos.map(photo => [photo.id, photo]))
+  for (const photo of photos) {
+    if (photo.detailOf) {
+      const parent = byId.get(photo.detailOf)
+      if (!parent || parent.id === photo.id || parent.detailOf || parent.auxiliary || photo.auxiliary || photo.detailIds?.length || parent.category !== photo.category || !parent.detailIds?.includes(photo.id)) fail(400, 'Hay una foto que no pertenece correctamente a su proyecto.')
+    }
+    if (photo.detailIds?.length && (photo.auxiliary || photo.detailOf || photo.detailIds.some(id => id === photo.id || byId.get(id)?.detailOf !== photo.id))) fail(400, 'Revisá las fotos agrupadas en cada proyecto.')
+  }
   if (!photos.some(photo => photo.visible && !photo.detailOf && !photo.auxiliary)) fail(400, 'Dejá al menos una foto visible en la galería.')
   const hero = input.hero
   if (!hero || !['real', 'illustrative'].includes(hero.kind) || typeof hero.alt !== 'string' || !hero.alt.trim() || hero.alt.length > 240) fail(400, 'Revisá la descripción de la portada.')
@@ -240,7 +259,7 @@ async function dispatchApi(request, env) {
       if (!input || input.revision !== previous.value.revision) fail(409, 'Hay cambios más recientes. Recargá el panel antes de continuar.')
       const next = { ...previous.value, revision: previous.value.revision + 1 }
       if (path.endsWith('/publish')) { next.published = previous.value.draft; next.publishedRevision++; next.publishedAt = new Date().toISOString() }
-      else next.draft = await validateContent(input, env)
+      else next.draft = await validateContent(input, env, previous.value.draft)
       if (!await env.STORE.cas('content', previous.raw, JSON.stringify(next))) fail(409, 'Otra sesión guardó cambios. Recargá el panel.')
       return json(await adminContent(env, next))
     }

@@ -59,3 +59,9 @@ La primera publicación se verificó mediante acceso HTTPS real, rechazo del acc
 `npm test` incluye pruebas de acceso anónimo, origen/CSRF, cookies, límites concurrentes, expiración, cambio de código y revocación, privacidad del borrador, archivos inválidos, publicación, revisiones y persistencia local. También verifica dos llaves independientes, firmas válidas e inválidas, rechazo de origen/RP ID falsos, presencia y verificación obligatorias, expiración y reutilización concurrente de desafíos, identidad de usuario, contadores y revocación de llaves y sesiones.
 
 Fuentes de diseño: [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), [OWASP: almacenamiento de contraseñas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [OWASP: sesiones](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Cloudflare: Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).
+
+## Proyectos con varias fotos
+
+En Galería de trabajos, «Nuevo proyecto» crea una obra y «Editar fotos» abre una existente. «Agregar fotos» admite selección múltiple (JPG, PNG o WebP, hasta 25 MB por archivo), con preparación y carga secuencial para reducir el uso de memoria en el teléfono. Cada proyecto admite hasta 20 fotos y la galería mantiene el límite total de 200. La primera foto es la portada; las tomas nuevas se pueden quitar antes de publicar.
+
+«Aplicar al borrador» actualiza el editor; «Publicar cambios» las hace visibles en la web. Las tomas complementarias usan `detailOf` y `detailIds` bajo el mismo contenido con revisiones y control CSRF. El servidor valida ambos vínculos, impide ciclos, fotos huérfanas y asignaciones compartidas, y conserva referencias cuando un panel anterior omite esos campos. No requiere migración de D1 ni modifica objetos de R2 existentes.

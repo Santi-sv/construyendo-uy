@@ -23,8 +23,8 @@ export function PortfolioExplorer({ category, mode, onCategoryChange, onModeChan
         {categories.map((item) => {
           const selected = category === item.id
           const total = categoryCounts[item.id]
-          return <button key={item.id} type="button" className={`category-card ${selected ? 'is-active' : ''}`} aria-label={`${item.label}, ${total} ${total === 1 ? 'foto' : 'fotos'}`} aria-pressed={selected} aria-controls="portfolio-results" onClick={() => onCategoryChange(item.id)}>
-            <span className="category-card-head"><Icon name={categoryIcons[item.id]} size={37} /><span className="category-card-count">{String(total).padStart(2, '0')}<small>{total === 1 ? 'FOTO' : 'FOTOS'}</small></span></span>
+          return <button key={item.id} type="button" className={`category-card ${selected ? 'is-active' : ''}`} aria-label={`${item.label}, ${total} ${total === 1 ? 'obra' : 'obras'}`} aria-pressed={selected} aria-controls="portfolio-results" onClick={() => onCategoryChange(item.id)}>
+            <span className="category-card-head"><Icon name={categoryIcons[item.id]} size={37} /><span className="category-card-count">{String(total).padStart(2, '0')}<small>{total === 1 ? 'OBRA' : 'OBRAS'}</small></span></span>
             <span className="category-card-title">{item.id === 'todos' ? 'Ver todos' : item.label}</span>
             <span className="category-card-terminal"><Icon name={selected ? 'check' : 'arrow'} size={18} /></span>
           </button>
@@ -32,7 +32,7 @@ export function PortfolioExplorer({ category, mode, onCategoryChange, onModeChan
       </div>
     </div>
     <div className="portfolio-results-toolbar">
-      <div className="portfolio-selection" role="status" aria-live="polite" aria-atomic="true"><span className="portfolio-selection-label">ESTÁS VIENDO</span><strong>{selectedLabel}</strong><span className="portfolio-selection-count">{String(count).padStart(2, '0')} {count === 1 ? 'foto' : 'fotos'}</span></div>
+      <div className="portfolio-selection" role="status" aria-live="polite" aria-atomic="true"><span className="portfolio-selection-label">ESTÁS VIENDO</span><strong>{selectedLabel}</strong><span className="portfolio-selection-count">{String(count).padStart(2, '0')} {count === 1 ? 'obra' : 'obras'}</span></div>
       <div className="gallery-view-switch" role="group" aria-label="Presentación de los trabajos"><button type="button" aria-pressed={mode === 'slides'} onClick={() => onModeChange('slides')} aria-controls="portfolio-results" aria-label="Ver como carrusel"><Icon name="slides" size={18} /><span>Recorrer</span></button><button type="button" aria-pressed={mode === 'grid'} onClick={() => onModeChange('grid')} aria-controls="portfolio-results" aria-label="Ver como grilla"><Icon name="grid" size={18} /><span>Grilla</span></button></div>
     </div>
   </>

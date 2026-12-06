@@ -19,6 +19,7 @@ import './payment-panel.css'
 import './contact-morph.css'
 import './header.css'
 import './action-motion.css'
+import './project-album.css'
 
 const content = await loadManagedContent()
 if (content) applyManagedContent(content)
