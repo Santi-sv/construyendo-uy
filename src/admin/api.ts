@@ -1,4 +1,5 @@
 import { cmsOrigin } from '../lib/managedContent'
+import { stripJpegMetadata } from './jpeg'
 const apiOrigin = cmsOrigin && cmsOrigin !== location.origin ? cmsOrigin : ''
 // La sesión de Pages vive solo en memoria: nunca en URLs ni almacenamiento del navegador.
 let sessionToken = ''
@@ -36,7 +37,7 @@ export async function prepareUpload(file: File): Promise<FormData> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Elegí una imagen JPG, PNG o WebP.')
   if (file.size > 25_000_000) throw new Error('La imagen no puede superar los 25 MB.')
   let bitmap: ImageBitmap
-  try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch { throw new Error('No pudimos abrir esta imagen. Probá con otro archivo JPG o PNG.') }
+  try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch (cause) { throw new Error('No pudimos abrir esta imagen. Probá con otro archivo JPG o PNG.', { cause }) }
   try {
     if (bitmap.width < 32 || bitmap.height < 32 || bitmap.width * bitmap.height > 80_000_000) throw new Error('Elegí una foto de entre 32 píxeles y 80 megapíxeles.')
     const version = async (side: number) => {
@@ -45,7 +46,9 @@ export async function prepareUpload(file: File): Promise<FormData> {
       const context = canvas.getContext('2d')
       if (!context) throw new Error('El navegador no pudo procesar la imagen.')
       context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-      return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No pudimos preparar la imagen.')), 'image/jpeg', .86))
+      const encoded = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No pudimos preparar la imagen.')), 'image/jpeg', .86))
+      const normalized = stripJpegMetadata(new Uint8Array(await encoded.arrayBuffer()))
+      return new Blob([normalized], { type: 'image/jpeg' })
     }
     const [small, large] = await Promise.all([version(640), version(2000)])
     const form = new FormData(); form.append('small', small, 'small.jpg'); form.append('large', large, 'large.jpg')
