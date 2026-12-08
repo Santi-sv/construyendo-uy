@@ -16,7 +16,7 @@ export function ContactSection({ photos, onOpen }: { photos: Project[]; onOpen: 
         <ContactActions />
       </div>
       <div className="contact-action" data-reveal="up">
-        <div className="contact-photo"><PhotoCarousel photos={photos} label="Imaginá tu próximo revestimiento" variant="mini" onOpen={onOpen} /></div>
+        {photos.length > 0 && <div className="contact-photo"><PhotoCarousel photos={photos} label="Imaginá tu próximo revestimiento" variant="mini" onOpen={onOpen} /></div>}
         <a className="save-contact button--fizzy" href={assetUrl('contacto.vcf')} download="ConstruYENDO-Revestimientos.vcf"><ButtonFlourish kind="fizzy" /><span className="fizzy-download-icon"><Icon name="download" size={18} /></span><span>Guardar contacto</span></a>
         <span className="contact-visit-note">{freeVisitPolicy}</span>
       </div>

@@ -1,5 +1,5 @@
 import { Icon } from './Icons'
-import { managedHero } from '../lib/managedContent'
+import { managedHero, sectionEnabled, sectionHref } from '../lib/managedContent'
 import heroImage from '../data/hero-image.json'
 import { freeVisitPolicy } from '../lib/quotes'
 import { assetUrl } from '../lib/assets'
@@ -20,8 +20,8 @@ export function Hero() {
     <div className="cinema-copy container">
       <div className="cinema-eyebrow"><span className="status-dot" />REVESTIMIENTOS / MALDONADO, UY<span className="cinema-edition">OFICIO EN CADA DETALLE</span></div>
       <h1 id="hero-title"><span className="hero-line"><span>Revestimientos</span></span><span className="hero-line hero-line--accent"><span>a tu medida.</span></span></h1>
-      <div className="cinema-copy-bottom"><p>Baños, pisos, piscinas, piedra y fachadas.<br /><strong>Colocación prolija, con atención a cada detalle.</strong></p><div className="cinema-actions"><a className="button button--architect button--halo" href="#presupuesto"><span>Pedir presupuesto</span><span className="button-arrow"><Icon name="arrow" size={22} /></span></a><a className="cinema-discover" href="#trabajos"><span>Conocé nuestros trabajos</span><span><Icon name="arrow-down" size={18} /></span></a></div><p className="cinema-fee-note">Visita y presupuesto {freeVisitPolicy.charAt(0).toLowerCase() + freeVisitPolicy.slice(1)}</p></div>
+      <div className="cinema-copy-bottom"><p>Baños, pisos, piscinas, piedra y fachadas.<br /><strong>Colocación prolija, con atención a cada detalle.</strong></p><div className="cinema-actions"><a className="button button--architect button--halo" href={sectionEnabled('presupuesto') ? '#presupuesto' : 'https://wa.me/59898375863'}><span>Pedir presupuesto</span><span className="button-arrow"><Icon name="arrow" size={22} /></span></a>{sectionEnabled('trabajos') && <a className="cinema-discover" href="#trabajos"><span>Conocé nuestros trabajos</span><span><Icon name="arrow-down" size={18} /></span></a>}</div><p className="cinema-fee-note">Visita y presupuesto {freeVisitPolicy.charAt(0).toLowerCase() + freeVisitPolicy.slice(1)}</p></div>
     </div>
-    <div className="workscene-footer container"><div className="workscene-signature"><div><strong>Diseño · Calidad · Durabilidad</strong><span>De la preparación a la última junta.</span></div></div><a href="#trabajos" className="workscene-real-work">Ver obras reales<span><Icon name="arrow" size={18} /></span></a></div>
+    <div className="workscene-footer container"><div className="workscene-signature"><div><strong>Diseño · Calidad · Durabilidad</strong><span>De la preparación a la última junta.</span></div></div>{sectionEnabled('trabajos') && <a href={sectionHref('trabajos')} className="workscene-real-work">Ver obras reales<span><Icon name="arrow" size={18} /></span></a>}</div>
   </section>
 }

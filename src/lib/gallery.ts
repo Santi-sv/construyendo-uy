@@ -20,7 +20,6 @@ const managedImages: Record<string, ManagedImage> = {}
 export let projects = allPhotos.filter((photo) => !photo.detailOf)
 export const findProject = (id: string) => allPhotos.find(photo => photo.id === id)
 export function applyManagedContent(content: ManagedContent) {
-  if (projectData.some(photo => !content.photos.some(item => item.id === photo.id))) return
   allPhotos = content.photos
   projects = allPhotos.filter(photo => photo.visible && !photo.detailOf && !photo.auxiliary)
   for (const photo of content.photos) { managedImages[photo.id] = photo.image; dimensions[photo.id] = { width: photo.image.width, height: photo.image.height } }

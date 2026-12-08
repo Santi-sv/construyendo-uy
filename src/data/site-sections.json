@@ -1,0 +1,10 @@
+[
+  {"id":"inicio","label":"Portada principal","description":"Imagen y presentación inicial."},
+  {"id":"antes-de-empezar","label":"Presupuesto en obra","description":"Presentación de las visitas y condiciones."},
+  {"id":"trabajos","label":"Galería de trabajos","description":"Proyectos y sus fotografías."},
+  {"id":"como-trabajamos","label":"Cómo trabajamos","description":"Etapas desde la consulta hasta la colocación."},
+  {"id":"nivelacion","label":"Nivelación y detalles","description":"Proceso y precisión durante la obra."},
+  {"id":"zona-y-pagos","label":"Zona y formas de pago","description":"Cobertura, costos de visita y medios de pago."},
+  {"id":"presupuesto","label":"Pedido de presupuesto","description":"Formulario y vista previa para WhatsApp."},
+  {"id":"contacto","label":"Contacto","description":"WhatsApp, llamada y contacto descargable."}
+]

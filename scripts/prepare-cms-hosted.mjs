@@ -6,7 +6,7 @@ const hosting = JSON.parse(await fs.readFile(path.join(target, '.openai/hosting.
 if (!hosting.project_id) throw new Error('Primero debe registrarse el servicio de administración.')
 const directories = ['src/admin']
 for (const dir of directories) await fs.cp(path.join(root, dir), path.join(target, dir), { recursive: true })
-const files = ['admin.html', 'src/brand.css', 'src/components/Icons.tsx', 'src/lib/managedContent.ts', 'src/data/cms-hosting.json', 'server/api.mjs', 'server/auth.mjs', 'server/passkeys.mjs', 'server/cloud-store.mjs', 'server/worker.mjs', 'server/seed.json']
+const files = ['admin.html', 'src/brand.css', 'src/components/Icons.tsx', 'src/lib/managedContent.ts', 'src/data/cms-hosting.json', 'src/data/site-sections.json', 'server/api.mjs', 'server/auth.mjs', 'server/passkeys.mjs', 'server/cloud-store.mjs', 'server/worker.mjs', 'server/seed.json']
 for (const file of files) { await fs.mkdir(path.dirname(path.join(target, file)), { recursive: true }); await fs.copyFile(path.join(root, file), path.join(target, file)) }
 await fs.mkdir(path.join(target, 'scripts'), { recursive: true })
 const build = (await fs.readFile(path.join(root, 'scripts/build-cms.mjs'), 'utf8')).replaceAll('.cms-dist/server', 'dist/server')

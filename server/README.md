@@ -65,3 +65,9 @@ Fuentes de diseño: [GitHub Pages](https://docs.github.com/en/pages/getting-star
 En Galería de trabajos, «Nuevo proyecto» crea una obra y «Editar fotos» abre una existente. «Agregar fotos» admite selección múltiple (JPG, PNG o WebP, hasta 25 MB por archivo), con preparación y carga secuencial para reducir el uso de memoria en el teléfono. Cada proyecto admite hasta 20 fotos y la galería mantiene el límite total de 200. La primera foto es la portada; las tomas nuevas se pueden quitar antes de publicar.
 
 «Aplicar al borrador» actualiza el editor; «Publicar cambios» las hace visibles en la web. Las tomas complementarias usan `detailOf` y `detailIds` bajo el mismo contenido con revisiones y control CSRF. El servidor valida ambos vínculos, impide ciclos, fotos huérfanas y asignaciones compartidas, y conserva referencias cuando un panel anterior omite esos campos. No requiere migración de D1 ni modifica objetos de R2 existentes.
+
+## Borrados recuperables y secciones
+
+El panel permite mover proyectos y fotos a la papelera, con confirmación. Al borrar una portada, la siguiente toma ocupa su lugar; la anterior se conserva como una toma borrada. «Papelera» permite recuperar fotos o proyectos, y «Secciones de la web» permite quitar o restaurar los ocho bloques principales. Los cambios pasan por borrador y publicación. No hay purga de originales ni vaciado permanente de la papelera.
+
+Las marcas `deleted`, la fuente estática validada `originalId` y `hiddenSections` se guardan con control de revisión y CSRF. La API pública omite fotos borradas y tomas de proyectos borrados; los archivos R2 dejan de servirse públicamente si no tienen otra referencia activa. Los clientes anteriores que omiten las marcas conservan sus valores. Se permiten galerías vacías sin recuperar automáticamente las fotos iniciales. Si no carga el contenido actualizado, la web ofrece reintentar o contactar por WhatsApp.

@@ -1,3 +1,5 @@
+import { sectionEnabled } from '../lib/managedContent'
+import { visitMessage, whatsappUrl } from '../lib/gallery'
 import { Icon } from './Icons'
 import { NextArrow } from './NextArrow'
 import { PaymentMethodIcon } from './PaymentMethodIcon'
@@ -16,6 +18,6 @@ export function PaymentPanel() {
     <div className="payment-agreement-box"><span className="payment-agreement-symbol"><Icon name="estimate" size={28} /></span><div><strong>Todo acordado antes de empezar.</strong><p>Los detalles de tu obra quedan definidos en el presupuesto.</p></div></div>
     <ul className="payment-terms" aria-label="Condiciones a definir en el presupuesto"><li><Icon name="check" size={15} />Importe</li><li><Icon name="check" size={15} />Forma de pago</li><li><Icon name="check" size={15} />Plazos</li></ul>
 
-    <div className="payment-footer"><a className="button payment-visit-button next-cta next-cta--payment" href="#presupuesto"><svg className="cta-outline" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect x=".5" y=".5" width="99" height="39" pathLength="1" /></svg><Icon name="visit" size={21} /><span className="next-label">Preparar pedido de presupuesto</span><NextArrow /></a><p className="payment-footer-note">Coordinamos una visita para preparar tu presupuesto.</p></div>
+    <div className="payment-footer"><a className="button payment-visit-button next-cta next-cta--payment" href={sectionEnabled('presupuesto') ? '#presupuesto' : whatsappUrl(visitMessage)}><svg className="cta-outline" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect x=".5" y=".5" width="99" height="39" pathLength="1" /></svg><Icon name="visit" size={21} /><span className="next-label">Preparar pedido de presupuesto</span><NextArrow /></a><p className="payment-footer-note">Coordinamos una visita para preparar tu presupuesto.</p></div>
   </article>
 }

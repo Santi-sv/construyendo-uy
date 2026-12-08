@@ -1,3 +1,4 @@
+import sectionCatalog from '../src/data/site-sections.json' with { type: 'json' }
 import { authenticate, consumeLimit, createSession, digest, getCredential, hashCode, isPagesRequest, pagesOrigin, sessionCookie, validCode, validCsrf, verifyCode } from './auth.mjs'
 import { PasskeyError, passkeyLoginOptions, passkeyLoginVerify, listPasskeys, passkeyRegistrationOptions, passkeyRegistrationVerify, revokePasskey } from './passkeys.mjs'
 
@@ -66,7 +67,8 @@ async function imageInfo(env, id, mediaId, privateView) {
   return { small: new URL(`${prefix}${mediaId}/small.jpg`, env.ADMIN_ORIGIN).href, large: new URL(`${prefix}${mediaId}/large.jpg`, env.ADMIN_ORIGIN).href, width: media.width, height: media.height, smallWidth: media.smallWidth, smallHeight: media.smallHeight }
 }
 async function serializeContent(env, content, privateView = false) {
-  const photos = await Promise.all(content.photos.map(async photo => ({ ...photo, image: await imageInfo(env, photo.id, photo.mediaId, privateView) })))
+  const available = privateView ? content.photos : content.photos.filter(photo => !photo.deleted && !content.photos.some(parent => parent.id === photo.detailOf && parent.deleted))
+  const photos = await Promise.all(available.map(async photo => ({ ...photo, ...(!privateView ? { detailIds: (photo.detailIds || []).filter(id => available.some(item => item.id === id)) } : {}), image: await imageInfo(env, photo.originalId || photo.id, photo.mediaId, privateView) })))
   let heroImage
   if (content.hero.mediaId) {
     const image = await imageInfo(env, '', content.hero.mediaId, privateView)
@@ -79,7 +81,7 @@ async function serializeContent(env, content, privateView = false) {
     const image = item.mediaId ? await imageInfo(env, '', item.mediaId, privateView) : { small: siteAsset(env, `images/localidades/${original.file}`), large: siteAsset(env, `images/localidades/${original.file}`), width: 640, height: 440 }
     return { ...item, label: original.label, image, ...(item.mediaId ? {} : { source: original.source, license: original.license, licenseUrl: original.licenseUrl }) }
   }))
-  return { schemaVersion: 1, photos, locations, hero: { ...content.hero, image: heroImage } }
+  return { schemaVersion: 1, photos, hiddenSections: content.hiddenSections || [], locations, hero: { ...content.hero, image: heroImage } }
 }
 async function adminContent(env, state) {
   return { ...await serializeContent(env, state.draft, true), revision: state.revision, publishedRevision: state.publishedRevision, publishedAt: state.publishedAt, hasUnpublishedChanges: JSON.stringify(state.draft) !== JSON.stringify(state.published) }
@@ -95,15 +97,19 @@ async function validateContent(input, env, previous) {
     if (!original && !photo.id.startsWith('foto-')) fail(400, 'Identificador de foto no válido.')
     if (!categories.has(photo.category) || typeof photo.description !== 'string' || !photo.description.trim() || photo.description.length > 180 || typeof photo.visible !== 'boolean') fail(400, 'Revisá la categoría y descripción de cada foto.')
     if (photo.mediaId !== null && (typeof photo.mediaId !== 'string' || !uuid.test(photo.mediaId) || !await env.STORE.get(`media:${photo.mediaId}`))) fail(400, 'La imagen cargada no existe.')
-    if (!original && !photo.mediaId) fail(400, 'La nueva foto necesita una imagen.')
+
     // Paneles anteriores no enviaban estos campos: conservar el álbum guardado.
     const stored = previous?.photos.find(item => item.id === photo.id) || original
+    const deleted = Object.hasOwn(photo, 'deleted') ? photo.deleted : stored?.deleted || false
+    const originalId = Object.hasOwn(photo, 'originalId') ? photo.originalId : stored?.originalId
+    if (typeof deleted !== 'boolean' || (originalId != null && !env.SEED.photos.some(item => item.id === originalId))) fail(400, 'Revisá los datos de la foto.')
+    if (!original && !photo.mediaId && !originalId) fail(400, 'La nueva foto necesita una imagen.')
     const detailOf = Object.hasOwn(photo, 'detailOf') ? photo.detailOf : stored?.detailOf
     const detailIds = Object.hasOwn(photo, 'detailIds') ? photo.detailIds : stored?.detailIds
     if (detailOf != null && (typeof detailOf !== 'string' || !/^[a-z0-9-]{1,90}$/.test(detailOf))) fail(400, 'El proyecto de la foto no es válido.')
-    if (detailIds != null && (!Array.isArray(detailIds) || detailIds.length > 19 || detailIds.some(id => typeof id !== 'string') || new Set(detailIds).size !== detailIds.length)) fail(400, 'Cada proyecto admite hasta 20 fotos, sin repetirlas.')
+    if (detailIds != null && (!Array.isArray(detailIds) || detailIds.length > 199 || detailIds.some(id => typeof id !== 'string') || new Set(detailIds).size !== detailIds.length)) fail(400, 'Revisá las referencias de las fotos del proyecto.')
     if (original && (detailOf || undefined) !== original.detailOf) fail(400, 'Las fotos originales conservan su proyecto.')
-    const normalized = { ...(original || {}), id: photo.id, category: photo.category, description: photo.description.trim(), mediaId: photo.mediaId, visible: detailOf || original?.auxiliary ? false : photo.visible }
+    const normalized = { ...(original || {}), id: photo.id, category: photo.category, description: photo.description.trim(), mediaId: photo.mediaId, deleted, ...(originalId ? { originalId } : {}), visible: detailOf || original?.auxiliary ? false : photo.visible }
     delete normalized.detailOf; delete normalized.detailIds
     if (detailOf) normalized.detailOf = detailOf
     if (detailIds?.length) normalized.detailIds = [...detailIds]
@@ -119,7 +125,10 @@ async function validateContent(input, env, previous) {
     }
     if (photo.detailIds?.length && (photo.auxiliary || photo.detailOf || photo.detailIds.some(id => id === photo.id || byId.get(id)?.detailOf !== photo.id))) fail(400, 'Revisá las fotos agrupadas en cada proyecto.')
   }
-  if (!photos.some(photo => photo.visible && !photo.detailOf && !photo.auxiliary)) fail(400, 'Dejá al menos una foto visible en la galería.')
+  if (previous?.photos.some(photo => !seen.has(photo.id))) fail(400, 'Para borrar una foto, movela a la papelera desde el panel actualizado.')
+  if (photos.some(photo => !photo.deleted && !photo.detailOf && !photo.auxiliary && 1 + (photo.detailIds || []).filter(id => !byId.get(id)?.deleted).length > 20)) fail(400, 'Cada proyecto admite hasta 20 fotos activas.')
+  const hiddenSections = input.hiddenSections === undefined ? previous?.hiddenSections || [] : input.hiddenSections
+  if (!Array.isArray(hiddenSections) || hiddenSections.length > sectionCatalog.length || new Set(hiddenSections).size !== hiddenSections.length || hiddenSections.some(id => !sectionCatalog.some(section => section.id === id))) fail(400, 'Revisá las secciones de la página.')
   const hero = input.hero
   if (!hero || !['real', 'illustrative'].includes(hero.kind) || typeof hero.alt !== 'string' || !hero.alt.trim() || hero.alt.length > 240) fail(400, 'Revisá la descripción de la portada.')
   if (hero.mediaId !== null && (typeof hero.mediaId !== 'string' || !uuid.test(hero.mediaId) || !await env.STORE.get(`media:${hero.mediaId}`))) fail(400, 'La imagen de portada no existe.')
@@ -131,7 +140,7 @@ async function validateContent(input, env, previous) {
     if (item.mediaId !== null && (typeof item.mediaId !== 'string' || !uuid.test(item.mediaId) || !await env.STORE.get(`media:${item.mediaId}`))) fail(400, 'La imagen de localidad no existe.')
     locationIds.add(item.id); locations.push({ id: item.id, caption: item.caption.trim(), mediaId: item.mediaId })
   }
-  return { photos, locations, hero: { mediaId: hero.mediaId, kind: hero.kind, alt: hero.alt.trim() } }
+  return { photos, hiddenSections: [...hiddenSections], locations, hero: { mediaId: hero.mediaId, kind: hero.kind, alt: hero.alt.trim() } }
 }
 // Solo JPEG normalizado, con medidas acotadas y sin EXIF, XMP, IPTC ni comentarios.
 export function jpegInfo(data, maxSide) {
@@ -179,11 +188,11 @@ async function serveImage(request, env, id, size, session) {
   if (!uuid.test(id) || !['small', 'large'].includes(size)) fail(404, 'Imagen no disponible.')
   if (!session) {
     const { value } = await readState(env)
-    if (value.published.hero.mediaId !== id && !value.published.photos.some(photo => photo.mediaId === id) && !value.published.locations.some(place => place.mediaId === id)) fail(404, 'Imagen no disponible.')
+    if (value.published.hero.mediaId !== id && !value.published.photos.some(photo => photo.mediaId === id && !photo.deleted && !value.published.photos.some(parent => parent.id === photo.detailOf && parent.deleted)) && !value.published.locations.some(place => place.mediaId === id)) fail(404, 'Imagen no disponible.')
   }
   const image = await env.FILES.get(`${id}/${size}.jpg`)
   if (!image) fail(404, 'Imagen no disponible.')
-  return new Response(request.method === 'HEAD' ? null : image, { headers: { ...secureHeaders, 'Content-Type': 'image/jpeg', 'Content-Disposition': 'inline', 'Cache-Control': session ? 'no-store' : 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'cross-origin' } })
+  return new Response(request.method === 'HEAD' ? null : image, { headers: { ...secureHeaders, 'Content-Type': 'image/jpeg', 'Content-Disposition': 'inline', 'Cache-Control': session ? 'no-store' : 'public, max-age=0, must-revalidate', 'Cross-Origin-Resource-Policy': 'cross-origin' } })
 }
 async function dispatchApi(request, env) {
   try {

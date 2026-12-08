@@ -139,7 +139,6 @@ test('datos maliciosos, referencias rotas y tamaños excesivos se rechazan', asy
   const initial = await (await call('/api/admin/content', { cookie: session.cookie })).json()
   for (const input of [
     { ...clean(initial), photos: initial.photos.slice(1) },
-    { ...clean(initial), photos: initial.photos.map(photo => ({ ...photo, visible: false })) },
     { ...clean(initial), photos: initial.photos.map((photo, index) => index ? photo : { ...photo, category: 'admin' }) },
     { ...clean(initial), hero: { ...initial.hero, mediaId: '../../credential' } },
     { ...clean(initial), locations: [] },
@@ -298,8 +297,7 @@ test('un proyecto conserva su portada y varias fotos privadas hasta publicarlo; 
   assert.equal((await call(`/media/${images[1].id}/large.jpg`)).status, 200)
   // Quitar una toma mantiene el proyecto y la portada.
   content = await (await call('/api/admin/content', { cookie: session.cookie })).json()
-  content.photos = content.photos.filter(photo => photo.id !== 'foto-escalera-detalle-1')
-  content.photos.find(photo => photo.id === parent.id).detailIds = ['foto-escalera-detalle-2']
+  content.photos.find(photo => photo.id === 'foto-escalera-detalle-1').deleted = true
   await save(content)
 })
 
@@ -327,4 +325,61 @@ test('los álbumes rechazan referencias ajenas, ciclos, duplicados, fotos huérf
   }
   const unchanged = await (await call('/api/admin/content', { cookie: session.cookie })).json()
   assert.equal(unchanged.revision, initial.revision)
+})
+
+test('borrar y restaurar conserva originales, separa borrador y publicación y admite una galería vacía', async context => {
+  const { call, login, env } = await fixture(context)
+  const session = await login()
+  let content = await (await call('/api/admin/content', { cookie: session.cookie })).json()
+  const parent = content.photos.find(photo => photo.detailIds?.length)
+  const child = content.photos.find(photo => photo.id === parent.detailIds[0])
+  const bytes = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#aabbcc' } }).jpeg().toBuffer()
+  const form = new FormData()
+  for (const size of ['small', 'large']) form.append(size, new Blob([bytes], { type: 'image/jpeg' }), `${size}.jpg`)
+  const upload = await handleApi(new Request(`${origin}/api/admin/media`, { method: 'POST', headers: { Origin: origin, Cookie: session.cookie, 'X-CSRF-Token': session.csrf }, body: form }), env)
+  const media = await upload.json(); assert.equal(upload.status, 201)
+  child.mediaId = media.id
+  const save = async () => { const r = await call('/api/admin/content', { method: 'PUT', ...session, body: { ...clean(content), hiddenSections: content.hiddenSections } }); assert.equal(r.status, 200, JSON.stringify(await r.clone().json())); content = await r.json() }
+  const publish = async () => { const r = await call('/api/admin/publish', { method: 'POST', ...session, body: { revision: content.revision } }); assert.equal(r.status, 200); content = await r.json() }
+  await save(); await publish()
+  const imagePath = `/media/${media.id}/large.jpg`
+  assert.equal((await call(imagePath)).status, 200)
+  content.photos.find(photo => photo.id === parent.id).deleted = true
+  await save()
+  assert.ok((await (await call('/api/public/content')).json()).photos.some(photo => photo.id === parent.id))
+  await publish()
+  const deleted = await (await call('/api/public/content')).json()
+  assert.ok(!deleted.photos.some(photo => [parent.id, child.id].includes(photo.id)))
+  assert.equal((await call(imagePath)).status, 404)
+  assert.ok(content.photos.some(photo => photo.id === parent.id && photo.deleted))
+  content.photos.find(photo => photo.id === parent.id).deleted = false
+  await save(); await publish()
+  assert.equal((await call(imagePath)).status, 200)
+  content.photos.find(photo => photo.id === child.id).deleted = true
+  await save(); await publish()
+  const withoutChild = await (await call('/api/public/content')).json()
+  assert.ok(withoutChild.photos.some(photo => photo.id === parent.id))
+  assert.ok(!withoutChild.photos.find(photo => photo.id === parent.id).detailIds.includes(child.id))
+  assert.equal((await call(imagePath)).status, 404)
+  content.photos = content.photos.map(photo => ({ ...photo, deleted: true }))
+  await save(); await publish()
+  assert.deepEqual((await (await call('/api/public/content')).json()).photos, [])
+  assert.equal(content.photos.length, seed.photos.length)
+})
+
+test('secciones quitadas se validan, publican y conservan con clientes anteriores', async context => {
+  const { call, login } = await fixture(context)
+  const session = await login()
+  let content = await (await call('/api/admin/content', { cookie: session.cookie })).json()
+  for (const hiddenSections of [['no-existe'], ['trabajos', 'trabajos'], 'contacto']) assert.equal((await call('/api/admin/content', { method: 'PUT', ...session, body: { ...clean(content), hiddenSections } })).status, 400)
+  const saved = await call('/api/admin/content', { method: 'PUT', ...session, body: { ...clean(content), hiddenSections: ['trabajos', 'presupuesto'] } })
+  assert.equal(saved.status, 200); content = await saved.json()
+  assert.deepEqual((await (await call('/api/public/content')).json()).hiddenSections, [])
+  const legacy = await call('/api/admin/content', { method: 'PUT', ...session, body: clean(content) })
+  assert.equal(legacy.status, 200); content = await legacy.json()
+  assert.deepEqual(content.hiddenSections, ['trabajos', 'presupuesto'])
+  content = await (await call('/api/admin/publish', { method: 'POST', ...session, body: { revision: content.revision } })).json()
+  assert.deepEqual((await (await call('/api/public/content')).json()).hiddenSections, ['trabajos', 'presupuesto'])
+  const restored = await call('/api/admin/content', { method: 'PUT', ...session, body: { ...clean(content), hiddenSections: [] } })
+  assert.equal(restored.status, 200)
 })

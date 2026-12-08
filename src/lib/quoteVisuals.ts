@@ -1,5 +1,5 @@
 import { managedLocation } from './managedContent'
-import { imageUrl } from './gallery'
+import { imageUrl, findProject } from './gallery'
 import { assetUrl } from './assets'
 import locationPhotos from '../data/quote-locations.json'
 import type { quoteServices } from './quotes'
@@ -26,7 +26,7 @@ const servicePhotos = {
 
 export function servicePhoto(service: string): QuotePhoto | undefined {
   const photo = servicePhotos[service as keyof typeof servicePhotos]
-  return photo ? { src: imageUrl(photo.id, 640), position: photo.position } : undefined
+  return photo && findProject(photo.id) ? { src: imageUrl(photo.id, 640), position: photo.position } : undefined
 }
 
 export function locationPhoto(zoneId: string): QuotePhoto | undefined {
